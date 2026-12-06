@@ -580,7 +580,7 @@ function renderSettings(){
     ${phaseInfo?`<div class="cycle-banner" style="background:${phaseInfo.phase.bg};color:${phaseInfo.phase.tc};margin-top:10px"><span class="phase-icon">${phaseInfo.phase.icon}</span><div class="phase-info"><div class="phase-name">${phaseInfo.phase.name}</div><div class="phase-hint">${phaseInfo.phase.hint}</div></div><span class="day-num">${phaseInfo.day}</span></div>`:`<div style="font-size:12px;color:#888780;margin-top:10px">Добавь первый день цикла — и фаза будет видна на каждом чекине</div>`}
     ${historyHTML}
     </div>
-    <div class="scard"><div class="scard-title">Данные</div><button class="exp-btn" onclick="exportD()">Скачать данные (JSON)</button></div>`;
+    <div class="scard"><div class="scard-title">Данные</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="exp-btn" onclick="exportD()">Скачать JSON</button><button class="exp-btn" onclick="exportCSV()">Скачать CSV</button></div></div>`;
 }
 
 function saveCycMeta(){
@@ -607,6 +607,24 @@ function saveCyc(){
   renderSettings();
 }
 function exportD(){ const blob=new Blob([JSON.stringify(load(),null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='energy-diary.json'; a.click(); }
+function exportCSV(){
+  const data=load();
+  const rows=[['Дата','Утро','День','Вечер','Сон (оценка)','Deep sleep','Заметка утро','Заметка день','Заметка вечер','Пики','Крашы','Сахар','Таблетки']];
+  const keys=Object.keys(data).sort();
+  for(const k of keys){
+    const d=data[k];
+    const slots=d.slots||{};
+    const notes=d.notes||{};
+    const peaks=Object.values(d.peaks||{}).map(p=>p.note).filter(Boolean).join('; ');
+    const dips=Object.values(d.dips||{}).map(p=>p.note).filter(Boolean).join('; ');
+    const sugars=Object.values(d.sugars||{}).map(p=>p.note).filter(Boolean).join('; ');
+    const pills=Object.values(d.pills||{}).map(p=>p.note).filter(Boolean).join('; ');
+    rows.push([k,slots['Утро']||'',slots['День']||'',slots['Вечер']||'',d.sleep||'',d.deepSleep||'',notes['Утро']||'',notes['День']||'',notes['Вечер']||'',peaks,dips,sugars,pills]);
+  }
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='energy-diary.csv'; a.click();
+}
 
 renderToday();
 </script>
