@@ -159,6 +159,7 @@ textarea::placeholder { color: #b4b2a9; }
   <button class="fab" onclick="openMoment('dip')" style="background:#E8C000;box-shadow:0 4px 16px rgba(232,192,0,0.3)">🔻 Краш</button>
   <button class="fab" onclick="openMoment('sugar')" style="background:#c0763a;box-shadow:0 4px 16px rgba(192,118,58,0.3)">🍫 Сахар</button>
   <button class="fab" onclick="openMoment('pill')" style="background:#7777aa;box-shadow:0 4px 16px rgba(119,119,170,0.3)">💊 Таблетка</button>
+  <button class="fab" onclick="openMoment('anxiety')" style="background:#5a7fa8;box-shadow:0 4px 16px rgba(90,127,168,0.3)">😰 Тревога</button>
 </div>
 
 <!-- Moment modal -->
@@ -392,9 +393,9 @@ function saveDay(){
 let momentType='dip';
 function openMoment(type){
   momentType=type;
-  const titles={dip:'🔻 Краш', peak:'⚡ Пик', sugar:'🍫 Сахар', pill:'💊 Таблетка'};
-  const subs={dip:'Резко захотелось спать, провал концентрации, туман в голове.', peak:'Вдохновение, поток, всё получается — зафиксируй этот момент.', sugar:'Съела много сладкого — зафиксируй, чтобы отследить влияние на энергию.', pill:'Выпила таблетку от головы — зафиксируй момент.'};
-  const colors={dip:'#E8C000', peak:'#1D9E75', sugar:'#c0763a', pill:'#8B6FBF'};
+  const titles={dip:'🔻 Краш', peak:'⚡ Пик', sugar:'🍫 Сахар', pill:'💊 Таблетка', anxiety:'😰 Тревога'};
+  const subs={dip:'Резко захотелось спать, провал концентрации, туман в голове.', peak:'Вдохновение, поток, всё получается — зафиксируй этот момент.', sugar:'Съела много сладкого — зафиксируй, чтобы отследить влияние на энергию.', pill:'Выпила таблетку от головы — зафиксируй момент.', anxiety:'Тревога, беспокойство, напряжение — зафиксируй момент.'};
+  const colors={dip:'#E8C000', peak:'#1D9E75', sugar:'#c0763a', pill:'#8B6FBF', anxiety:'#5a7fa8'};
   document.getElementById('moment-title').textContent=titles[type]||titles.dip;
   document.getElementById('moment-sub').textContent=subs[type]||subs.dip;
   document.getElementById('moment-btn').style.background=colors[type]||colors.dip;
@@ -408,7 +409,7 @@ function saveDip(){
   const note=document.getElementById('dip-note').value;
   const data=load(); const key=gk(getViewDate());
   if(!data[key]) data[key]={};
-  const field=momentType==='peak'?'peaks':momentType==='sugar'?'sugars':momentType==='pill'?'pills':'dips';
+  const field=momentType==='peak'?'peaks':momentType==='sugar'?'sugars':momentType==='pill'?'pills':momentType==='anxiety'?'anxieties':'dips';
   if(!data[key][field]) data[key][field]={};
   data[key][field][dipTime||'День']={note,ts:Date.now()};
   save(data); closeDip(); if(currentOffset===0) checkScenarios(data); renderToday();
@@ -490,6 +491,8 @@ function renderWeek(){
         if(hasDip){  const note=day.dips[slot].note;  inner+=note?`<span class="has-tip" style="font-size:14px"> 🔻<span class="tip">${note}</span></span>`:`<span style="font-size:14px"> 🔻</span>`; }
         if(hasSugar){ const note=day.sugars[slot].note; inner+=note?`<span class="has-tip" style="font-size:14px"> 🍫<span class="tip">${note}</span></span>`:`<span style="font-size:14px"> 🍫</span>`; }
         if(hasPill){ const note=day.pills[slot].note; inner+=note?`<span class="has-tip" style="font-size:14px"> 💊<span class="tip">${note}</span></span>`:`<span style="font-size:14px"> 💊</span>`; }
+        const hasAnxiety=day.anxieties&&day.anxieties[slot];
+        if(hasAnxiety){ const note=day.anxieties[slot].note; inner+=note?`<span class="has-tip" style="font-size:14px"> 😰<span class="tip">${note}</span></span>`:`<span style="font-size:14px"> 😰</span>`; }
         cell.innerHTML=inner;
       }
       else { cell.textContent='—'; }
@@ -609,7 +612,7 @@ function saveCyc(){
 function exportD(){ const blob=new Blob([JSON.stringify(load(),null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='energy-diary.json'; a.click(); }
 function exportCSV(){
   const data=load();
-  const rows=[['Дата','Утро','День','Вечер','Сон (оценка)','Deep sleep','Заметка утро','Заметка день','Заметка вечер','Пики','Крашы','Сахар','Таблетки']];
+  const rows=[['Дата','Утро','День','Вечер','Сон (оценка)','Deep sleep','Заметка утро','Заметка день','Заметка вечер','Пики','Крашы','Сахар','Таблетки','Тревога']];
   const keys=Object.keys(data).sort();
   for(const k of keys){
     const d=data[k];
@@ -619,7 +622,8 @@ function exportCSV(){
     const dips=Object.values(d.dips||{}).map(p=>p.note).filter(Boolean).join('; ');
     const sugars=Object.values(d.sugars||{}).map(p=>p.note).filter(Boolean).join('; ');
     const pills=Object.values(d.pills||{}).map(p=>p.note).filter(Boolean).join('; ');
-    rows.push([k,slots['Утро']||'',slots['День']||'',slots['Вечер']||'',d.sleep||'',d.deepSleep||'',notes['Утро']||'',notes['День']||'',notes['Вечер']||'',peaks,dips,sugars,pills]);
+    const anxieties=Object.values(d.anxieties||{}).map(p=>p.note).filter(Boolean).join('; ');
+    rows.push([k,slots['Утро']||'',slots['День']||'',slots['Вечер']||'',d.sleep||'',d.deepSleep||'',notes['Утро']||'',notes['День']||'',notes['Вечер']||'',peaks,dips,sugars,pills,anxieties]);
   }
   const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
   const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8'});
